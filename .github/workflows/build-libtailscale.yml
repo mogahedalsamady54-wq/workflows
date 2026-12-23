@@ -1,0 +1,46 @@
+name: Build libtailscale AAR
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Clone tailscale-android
+        run: |
+          git clone --depth 1 https://github.com/tailscale/tailscale-android.git
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+
+      - name: Build libtailscale.aar
+        working-directory: tailscale-android/libtailscale
+        run: |
+          gomobile bind -target=android -androidapi 24 -o libtailscale.aar .
+
+      - name: Upload libtailscale.aar
+        uses: actions/upload-artifact@v4
+        with:
+          name: libtailscale-aar
+          path: tailscale-android/libtailscale/libtailscale.aar
